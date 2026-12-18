@@ -1,0 +1,122 @@
+4. API contract — initial version
+Let's settle on these endpoints:
+Method	Endpoint	Purpose
+GET	/api/v1/stock	Retrieve one product's stock
+POST	/api/v1/stock/retrieve	Retrieve stock for a customer's assortment
+GET	/api/v1/products/{productNumber}	Retrieve product master data
+
+For content negotiation:
+- Accept: application/json → JSON response.
+- Accept: application/xml → XML response.
+- Content-Type tells the server what format the request body uses.
+
+
+
+com.example.stockapi
+│
+├── StockApiApplication.java
+│
+├── controller
+│   ├── StockController.java
+│   └── ProductController.java
+│
+├── model
+│   ├── Stock.java
+│   ├── Product.java
+│   └── StockRetrieveRequest.java
+│
+├── service
+│   ├── StockService.java
+│   └── ProductService.java
+│
+└── repository
+    ├── StockRepository.java
+    ├── ProductRepository.java
+    └── CustomerAssortmentRepository.java
+
+
+
+
+Endpoint 1 — Retrieve stock for one product
+GET
+/api/v1/stock
+
+Request:
+GET /api/v1/stock?salesLocation=GB01&productNumber=12345
+
+
+Parameters:
+Parameter	Description	Example
+salesLocation	Sales location / warehouse ID	GB01
+productNumber	Product identifier	12345
+
+Response — XML:
+<StockResponse>
+    <SalesLocation>GB01</SalesLocation>
+    <ProductNumber>12345</ProductNumber>
+    <AvailableQuantity>150</AvailableQuantity>
+    <Unit>EA</Unit>
+</StockResponse>
+
+
+Expected behavior:
+- Find the stock for the requested product and location.
+- Return its available quantity.
+- Return 404 Not Found if the product or location combination doesn't exist.
+Endpoint 2 — Retrieve stock for a customer
+POST
+/api/v1/stock/retrieve
+
+Request — XML:
+<StockRetrieveRequest>
+    <SalesLocation>GB01</SalesLocation>
+    <CustomerNumber>10000001</CustomerNumber>
+</StockRetrieveRequest>
+
+
+Response — XML:
+<StockRetrieveResponse>
+    <SalesLocation>GB01</SalesLocation>
+    <CustomerNumber>10000001</CustomerNumber>
+    <Product>
+        <ProductNumber>10001</ProductNumber>
+        <AvailableQuantity>25</AvailableQuantity>
+    </Product>
+    <Product>
+        <ProductNumber>10002</ProductNumber>
+        <AvailableQuantity>50</AvailableQuantity>
+    </Product>
+</StockRetrieveResponse>
+
+
+Business rule:
+
+A customer has an assigned product assortment. The API finds the products assigned to that customer, checks their stock at the requested sales location, and returns the results.
+
+This gives us a realistic reason to use POST: we're submitting a structured request that contains multiple business parameters and asking the backend to perform a retrieval operation.
+Endpoint 3 — Retrieve additional product information
+This is the enrichment source.
+GET
+/api/v1/products/{productNumber}
+
+Request:
+GET /api/v1/products/10001
+
+
+Response — XML:
+<ProductResponse>
+    <ProductNumber>10001</ProductNumber>
+    <ProductName>Wireless Mouse</ProductName>
+    <Description>Wireless optical mouse</Description>
+    <ProductCategory>Electronics</ProductCategory>
+    <Unit>EA</Unit>
+    <Weight>0.15</Weight>
+    <WeightUnit>KG</WeightUnit>
+</ProductResponse>
+
+
+This endpoint represents a simplified Product Master Data system.
+
+For example, the stock API knows that product 10001 has 25 units available, but the Product API knows its name, description, category and weight.
+
+This gives us two independent data sources.
